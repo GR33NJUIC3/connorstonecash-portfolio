@@ -14,7 +14,6 @@ type WorldProps = {
   activeId: string | null;
   onSelect: (id: string) => void;
   nightMode: boolean;
-  onToggleNight: () => void;
 };
 
 const NightModeContext = createContext(false);
@@ -1816,7 +1815,7 @@ function AboutLandmark() {
   );
 }
 
-function WorldMenu({
+export function WorldMenu({
   activeId,
   onSelect,
   nightMode,
@@ -1835,7 +1834,7 @@ function WorldMenu({
   ];
 
   return (
-    <Html fullscreen>
+    <div style={{ position: "fixed", inset: 0, zIndex: 1000, pointerEvents: "none" }}>
       {/* Fixed bottom navigation dock */}
       <nav
         aria-label="Main navigation"
@@ -1935,7 +1934,7 @@ function WorldMenu({
       >
         {nightMode ? "☀ Day" : "☾ Night"}
       </button>
-    </Html>
+    </div>
   );
 }
 
@@ -2138,7 +2137,7 @@ function WeatherEffects({ weather }: { weather: CityWeather | null }) {
   );
 }
 
-export default function World({ onSelect, activeId, nightMode, onToggleNight }: WorldProps) {
+export default function World({ onSelect, activeId, nightMode }: WorldProps) {
   const [weather, setWeather] = useState<CityWeather | null>(null);
 
   useEffect(() => {
@@ -2208,12 +2207,6 @@ export default function World({ onSelect, activeId, nightMode, onToggleNight }: 
       <BaseballPark />
       <BusStop />
       <Traffic />
-      <WorldMenu
-        activeId={activeId}
-        onSelect={onSelect}
-        nightMode={nightMode}
-        onToggleNight={onToggleNight}
-      />
 
       <Interactive
         id="aviation"

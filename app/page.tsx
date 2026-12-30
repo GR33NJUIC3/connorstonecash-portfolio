@@ -1,10 +1,9 @@
-
 "use client";
 
 import { useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
-import World from "../components/World";
+import World, { WorldMenu } from "../components/World";
 
 export default function HomePage() {
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -41,24 +40,17 @@ export default function HomePage() {
         }}
       >
         <color attach="background" args={["#c8d9d0"]} />
-
         <ambientLight intensity={nightMode ? 0.35 : 1.1} />
-
         <directionalLight
           position={[15, 25, 10]}
           intensity={nightMode ? 0.6 : 2}
           castShadow
         />
-
         <World
           activeId={activeId}
           onSelect={setActiveId}
           nightMode={nightMode}
-          onToggleNight={() =>
-            setNightMode((current) => !current)
-          }
         />
-
         <OrbitControls
           makeDefault
           enableDamping
@@ -67,6 +59,14 @@ export default function HomePage() {
           maxPolarAngle={Math.PI / 2.05}
         />
       </Canvas>
+
+      {/* Keep navigation in the page viewport, outside the moving 3D scene. */}
+      <WorldMenu
+        activeId={activeId}
+        onSelect={setActiveId}
+        nightMode={nightMode}
+        onToggleNight={() => setNightMode((current) => !current)}
+      />
     </main>
   );
 }
