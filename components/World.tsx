@@ -1,7 +1,7 @@
 
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
@@ -238,6 +238,47 @@ const rightConnector: [number, number, number][] = [
 ];
 
 
+type SeatInstance = {
+  position: [number, number, number];
+  rotationY: number;
+  color: string;
+};
+
+function SeatBatch({
+  instances,
+  size,
+}: {
+  instances: SeatInstance[];
+  size: [number, number, number];
+}) {
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+
+  useLayoutEffect(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    instances.forEach((seat, index) => {
+      dummy.position.set(...seat.position);
+      dummy.rotation.set(0, seat.rotationY, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(index, dummy.matrix);
+      mesh.setColorAt(index, new THREE.Color(seat.color));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  }, [dummy, instances]);
+
+  if (instances.length === 0) return null;
+  return (
+    <instancedMesh ref={meshRef} args={[undefined, undefined, instances.length]}>
+      <boxGeometry args={size} />
+      <meshStandardMaterial color="#ffffff" roughness={0.75} />
+    </instancedMesh>
+  );
+}
+
 function BaseballPark() {
   const nightMode = useContext(NightModeContext);
   const grass = nightMode ? "#28563a" : "#4f874b";
@@ -309,8 +350,6 @@ function BaseballPark() {
 
   // A tapered, curved seating bowl: stands follow the foul lines and outfield arc.
   const sideSeatRows = Array.from({ length: 9 }, (_, row) => row);
-  const outfieldSeatRows = Array.from({ length: 5 }, (_, row) => row);
-  const outfieldSeats = Array.from({ length: 15 }, (_, i) => i);
 
   return (
     <group position={[-18.8, 0.06, 12.25]}>
@@ -530,62 +569,95 @@ function BaseballPark() {
         );
       })}
 
-      {/* Lower-deck seating follows the first- and third-base lines, angled toward home plate */}
+      {/* Seat geometry is batched by size; per-seat transforms and colors are unchanged. */}
+      {(() => {
+        const lowerSeats: SeatInstance[] = [];
+        const upperSeats: SeatInstance[] = [];
+        const thirdDeckSeats: SeatInstance[] = [];
+        const outfieldSeatInstances: SeatInstance[] = [];
+        const homeThirdDeckSeats: SeatInstance[] = [];
+        const homePlateSeats: SeatInstance[] = [];
+
+        for (const side of [-1, 1]) {
+          for (let row = 0; row < 9; row++) {
+            for (let j = 0; j < 10; j++) {
+              const t = j / 9;
+              const x = side * (3.05 - 0.78 * t) + side * row * 0.085;
+              const z = -1.05 + t * 4.0 + row * 0.07;
+              lowerSeats.push({ position: [x, 0.28 + row * 0.075, z], rotationY: side * -0.18, color: seatColors[(row + j) % seatColors.length] });
+            }
+          }
+          for (let row = 0; row < 6; row++) {
+            for (let j = 0; j < 9; j++) {
+              const t = j / 8;
+              const x = side * (3.75 - 0.72 * t);
+              const z = -0.8 + t * 3.5 + row * 0.055;
+              upperSeats.push({ position: [x, 1.12 + row * 0.075, z], rotationY: side * -0.18, color: seatColors[(row + j + 1) % seatColors.length] });
+            }
+          }
+          for (let row = 0; row < 4; row++) {
+            for (let j = 0; j < 8; j++) {
+              const t = j / 7;
+              const x = side * (4.42 - 0.62 * t);
+              const z = -0.62 + t * 3.0 + row * 0.045;
+              thirdDeckSeats.push({ position: [x, 1.76 + row * 0.075, z], rotationY: side * -0.18, color: seatColors[(row + j + 3) % seatColors.length] });
+            }
+          }
+        }
+
+        for (let row = 0; row < 5; row++) {
+          for (let i = 0; i < 15; i++) {
+            const x = -2.75 + i * (5.5 / 14);
+            const z = -3.05 - 0.72 * (1 - Math.abs(x) / 2.75) + row * 0.09;
+            outfieldSeatInstances.push({ position: [x, 0.32 + row * 0.085, z], rotationY: x * 0.12, color: seatColors[(row + i) % seatColors.length] });
+          }
+        }
+
+        for (let row = 0; row < 4; row++) {
+          for (let j = 0; j < 15; j++) {
+            homeThirdDeckSeats.push({ position: [-1.95 + j * 0.278, 1.82 + row * 0.075, 3.12 - 0.03 + row * 0.075], rotationY: 0, color: seatColors[(row + j + 2) % seatColors.length] });
+          }
+        }
+        for (let row = 0; row < 7; row++) {
+          for (let j = 0; j < 17; j++) {
+            homePlateSeats.push({ position: [-2.05 + j * 0.256, 0.68 + row * 0.09, 3.12 + row * 0.12], rotationY: 0, color: seatColors[(row + j) % seatColors.length] });
+          }
+        }
+
+        return (
+          <>
+            <SeatBatch instances={lowerSeats} size={[0.28, 0.07, 0.19]} />
+            <SeatBatch instances={upperSeats} size={[0.29, 0.065, 0.18]} />
+            <SeatBatch instances={thirdDeckSeats} size={[0.3, 0.065, 0.18]} />
+            <SeatBatch instances={outfieldSeatInstances} size={[0.31, 0.07, 0.2]} />
+            <SeatBatch instances={homeThirdDeckSeats} size={[0.22, 0.06, 0.14]} />
+            <SeatBatch instances={homePlateSeats} size={[0.21, 0.065, 0.14]} />
+          </>
+        );
+      })()}
+
+      {/* Lower-deck seat-head details are retained in their original positions. */}
+      {[-1, 1].map((side) => (
+        <group key={`baseline-seat-heads-${side}`}>
+          {sideSeatRows.filter((row) => row % 2 === 0).map((row) =>
+            Array.from({ length: 10 }, (_, j) => {
+              const t = j / 9;
+              const x = side * (3.05 - 0.78 * t) + side * row * 0.085;
+              const z = -1.05 + t * 4.0 + row * 0.07;
+              return (
+                <mesh key={`baseline-seat-head-${side}-${row}-${j}`} position={[x, 0.28 + row * 0.075 + 0.075, z]}>
+                  <sphereGeometry args={[0.027, 5, 4]} />
+                  <meshStandardMaterial color={seatColors[(row + j + 2) % seatColors.length]} />
+                </mesh>
+              );
+            })
+          )}
+        </group>
+      ))}
+
+      {/* Grandstand structural tiers remain unchanged. */}
       {[-1, 1].map((side) => (
         <group key={`baseline-stands-${side}`}>
-          {sideSeatRows.map((row) => (
-            <group key={`baseline-seat-row-${side}-${row}`}>
-              {Array.from({ length: 10 }, (_, j) => j).map((j) => {
-                const t = j / 9;
-                const x = side * (3.05 - 0.78 * t) + side * row * 0.085;
-                const z = -1.05 + t * 4.0 + row * 0.07;
-                return (
-                  <group key={`baseline-seat-${side}-${row}-${j}`} position={[x, 0.28 + row * 0.075, z]} rotation={[0, side * -0.18, 0]}>
-                    <mesh>
-                      <boxGeometry args={[0.28, 0.07, 0.19]} />
-                      <meshStandardMaterial color={seatColors[(row + j) % seatColors.length]} roughness={0.75} />
-                    </mesh>
-                    {row % 2 === 0 && <mesh position={[0, 0.075, 0]}>
-                      <sphereGeometry args={[0.027, 5, 4]} />
-                      <meshStandardMaterial color={seatColors[(row + j + 2) % seatColors.length]} />
-                    </mesh>}
-                  </group>
-                );
-              })}
-            </group>
-          ))}
-          {/* Upper deck is set back and elevated, following the same angled baseline */}
-          {Array.from({ length: 6 }, (_, row) => row).map((row) => (
-            <group key={`baseline-upper-${side}-${row}`}>
-              {Array.from({ length: 9 }, (_, j) => j).map((j) => {
-                const t = j / 8;
-                const x = side * (3.75 - 0.72 * t);
-                const z = -0.8 + t * 3.5 + row * 0.055;
-                return (
-                  <mesh key={`upper-seat-${side}-${row}-${j}`} position={[x, 1.12 + row * 0.075, z]} rotation={[0, side * -0.18, 0]}>
-                    <boxGeometry args={[0.29, 0.065, 0.18]} />
-                    <meshStandardMaterial color={seatColors[(row + j + 1) % seatColors.length]} roughness={0.75} />
-                  </mesh>
-                );
-              })}
-            </group>
-          ))}
-          {/* New uppermost third deck: a compact, elevated tier set farther back from the second deck */}
-          {Array.from({ length: 4 }, (_, row) => row).map((row) => (
-            <group key={`baseline-third-deck-${side}-${row}`}>
-              {Array.from({ length: 8 }, (_, j) => j).map((j) => {
-                const t = j / 7;
-                const x = side * (4.42 - 0.62 * t);
-                const z = -0.62 + t * 3.0 + row * 0.045;
-                return (
-                  <mesh key={`third-deck-seat-${side}-${row}-${j}`} position={[x, 1.76 + row * 0.075, z]} rotation={[0, side * -0.18, 0]}>
-                    <boxGeometry args={[0.3, 0.065, 0.18]} />
-                    <meshStandardMaterial color={seatColors[(row + j + 3) % seatColors.length]} roughness={0.75} />
-                  </mesh>
-                );
-              })}
-            </group>
-          ))}
           <mesh position={[side * 4.08, 1.64, 0.9]} rotation={[0, side * -0.18, 0]} castShadow>
             <boxGeometry args={[0.72, 0.16, 4.0]} />
             <meshStandardMaterial color={brick} roughness={0.88} />
@@ -601,55 +673,12 @@ function BaseballPark() {
         </group>
       ))}
 
-      {/* Curved outfield seating is segmented along the arc, not boxed in like a soccer pitch */}
-      {outfieldSeatRows.map((row) => (
-        <group key={`outfield-stand-row-${row}`}>
-          {outfieldSeats.map((i) => {
-            const x = -2.75 + i * (5.5 / 14);
-            const z = -3.05 - 0.72 * (1 - Math.abs(x) / 2.75) + row * 0.09;
-            return (
-              <mesh key={`outfield-seat-${row}-${i}`} position={[x, 0.32 + row * 0.085, z]} rotation={[0, x * 0.12, 0]}>
-                <boxGeometry args={[0.31, 0.07, 0.2]} />
-                <meshStandardMaterial color={seatColors[(row + i) % seatColors.length]} roughness={0.75} />
-              </mesh>
-            );
-          })}
-        </group>
-      ))}
-
-      {/* Third deck continues across the home-plate grandstand, above the existing lower and upper tiers */}
-      <group position={[0, 0, 3.12]}>
-        <mesh position={[0, 1.73, 0.16]} castShadow>
-          <boxGeometry args={[4.55, 0.16, 1.05]} />
-          <meshStandardMaterial color={brick} roughness={0.88} />
-        </mesh>
-        {Array.from({ length: 4 }, (_, row) => row).map((row) => (
-          <group key={`home-third-deck-row-${row}`} position={[0, 1.82 + row * 0.075, -0.03 + row * 0.075]}>
-            {Array.from({ length: 15 }, (_, j) => j).map((j) => (
-              <mesh key={`home-third-seat-${row}-${j}`} position={[-1.95 + j * 0.278, 0, 0]}>
-                <boxGeometry args={[0.22, 0.06, 0.14]} />
-                <meshStandardMaterial color={seatColors[(row + j + 2) % seatColors.length]} roughness={0.75} />
-              </mesh>
-            ))}
-          </group>
-        ))}
-      </group>
       {/* Home-plate grandstand and press box behind the backstop */}
       <group position={[0, 0, 3.12]}>
         <mesh position={[0, 0.38, 0.35]} castShadow>
           <boxGeometry args={[4.9, 0.58, 1.2]} />
           <meshStandardMaterial color={concrete} />
         </mesh>
-        {Array.from({ length: 7 }, (_, row) => row).map((row) => (
-          <group key={`home-plate-row-${row}`} position={[0, 0.68 + row * 0.09, 0.0 + row * 0.12]}>
-            {Array.from({ length: 17 }, (_, j) => j).map((j) => (
-              <mesh key={`home-plate-seat-${row}-${j}`} position={[-2.05 + j * 0.256, 0, 0]}>
-                <boxGeometry args={[0.21, 0.065, 0.14]} />
-                <meshStandardMaterial color={seatColors[(row + j) % seatColors.length]} />
-              </mesh>
-            ))}
-          </group>
-        ))}
         <mesh position={[0, 1.55, 0.5]} castShadow>
           <boxGeometry args={[3.2, 0.45, 0.38]} />
           <meshStandardMaterial color={brick} />
