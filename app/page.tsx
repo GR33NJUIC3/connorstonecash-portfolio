@@ -18,20 +18,32 @@ export default function HomePage() {
         width: "100vw",
         height: "100dvh",
         overflow: "hidden",
+        background: "#c8d9d0",
       }}
     >
       <Canvas
         shadows
-        style={{ width: "100%", height: "100%", display: "block" }}
+        dpr={[1, 1.5]}
+        gl={{
+          antialias: true,
+          powerPreference: "high-performance",
+        }}
+        style={{
+          width: "100%",
+          height: "100%",
+          display: "block",
+        }}
         camera={{
-          position: [32, 30, 36],
+          position: [42, 39, 47],
           fov: 45,
           near: 0.1,
           far: 200,
         }}
       >
         <color attach="background" args={["#c8d9d0"]} />
+
         <ambientLight intensity={nightMode ? 0.35 : 1.1} />
+
         <directionalLight
           position={[15, 25, 10]}
           intensity={nightMode ? 0.6 : 2}
@@ -51,7 +63,7 @@ export default function HomePage() {
           makeDefault
           enableDamping
           minDistance={15}
-          maxDistance={75}
+          maxDistance={85}
           maxPolarAngle={Math.PI / 2.05}
         />
       </Canvas>
