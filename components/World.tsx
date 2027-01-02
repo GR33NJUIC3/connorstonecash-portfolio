@@ -1,7 +1,7 @@
 
 "use client";
 
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
@@ -198,10 +198,24 @@ function Building({
       })}
 
       {height > 2.5 && (
-        <mesh position={[0, height + 0.49, 0]} castShadow>
-          <boxGeometry args={[width * 0.35, 0.25, depth * 0.3]} />
-          <meshStandardMaterial color="#69796d" />
-        </mesh>
+        <group position={[0, height + 0.49, 0]}>
+          {[[-0.34, -0.22], [0.34, 0.22], [0.0, 0.0]].slice(0, width > 3.15 ? 3 : 2).map(([x, z], i) => (
+            <group key={`roof-unit-${seed}-${i}`} position={[x * width * 0.42, 0.12, z * depth * 0.42]}>
+              <mesh castShadow>
+                <boxGeometry args={[0.52, 0.24, 0.42]} />
+                <meshStandardMaterial color="#77847d" roughness={0.9} />
+              </mesh>
+              <mesh position={[0, 0.125, 0]}>
+                <boxGeometry args={[0.36, 0.012, 0.28]} />
+                <meshStandardMaterial color="#46554d" roughness={1} />
+              </mesh>
+              <mesh position={[0, 0.137, 0]}>
+                <cylinderGeometry args={[0.11, 0.11, 0.014, 8]} />
+                <meshStandardMaterial color="#aeb8af" roughness={1} />
+              </mesh>
+            </group>
+          ))}
+        </group>
       )}
     </group>
   );
@@ -849,12 +863,319 @@ function BusStop() {
   );
 }
 
+
+function CentralPark() {
+  const nightMode = useContext(NightModeContext);
+  const pathColor = nightMode ? "#a6aaa0" : "#d8d3bd";
+  const grassColor = nightMode ? "#49634b" : "#8fbd75";
+  const flowerColors = ["#d95b67", "#e9c45b", "#f2eee0", "#a982c2", "#e58a52"];
+
+  return (
+    <group position={[8.0, 0.075, 13.0]}>
+      {/* Compact, formal square plaza; kept east of the runway and inside the road loop. */}
+      <mesh position={[0, 0.015, 0]} receiveShadow>
+        <boxGeometry args={[5.35, 0.07, 7.0]} />
+        <meshStandardMaterial color={pathColor} roughness={1} />
+      </mesh>
+      {/* Four lawns around the central cross-shaped walkways. */}
+      {[
+        [-1.55, -2.15], [1.55, -2.15], [-1.55, 2.15], [1.55, 2.15],
+      ].map(([x, z], i) => (
+        <mesh key={`park-lawn-${i}`} position={[x, 0.065, z]} receiveShadow>
+          <boxGeometry args={[1.9, 0.035, 2.0]} />
+          <meshStandardMaterial color={grassColor} roughness={1} />
+        </mesh>
+      ))}
+      {/* Central circular fountain and shallow blue basin. */}
+      <mesh position={[0, 0.12, 0]}>
+        <cylinderGeometry args={[1.05, 1.05, 0.16, 32]} />
+        <meshStandardMaterial color="#a9aaa0" roughness={0.8} />
+      </mesh>
+      <mesh position={[0, 0.215, 0]}>
+        <cylinderGeometry args={[0.86, 0.86, 0.035, 32]} />
+        <meshStandardMaterial color={nightMode ? "#326b7b" : "#6db9ca"} metalness={0.15} roughness={0.22} />
+      </mesh>
+      <mesh position={[0, 0.31, 0]}>
+        <cylinderGeometry args={[0.3, 0.38, 0.18, 12]} />
+        <meshStandardMaterial color="#c4c8bd" />
+      </mesh>
+      {[0, 1, 2, 3].map((i) => (
+        <mesh key={`fountain-jet-${i}`} position={[
+          Math.cos((i * Math.PI) / 2) * 0.18,
+          0.62 + (i % 2) * 0.08,
+          Math.sin((i * Math.PI) / 2) * 0.18,
+        ]}>
+          <cylinderGeometry args={[0.025, 0.045, 0.58 + (i % 2) * 0.16, 8]} />
+          <meshStandardMaterial color="#bce9ee" transparent opacity={0.78} />
+        </mesh>
+      ))}
+      {/* Cross paths connect the fountain to each edge of the plaza. */}
+      <mesh position={[0, 0.09, 0]}>
+        <boxGeometry args={[0.72, 0.025, 6.75]} />
+        <meshStandardMaterial color={pathColor} />
+      </mesh>
+      <mesh position={[0, 0.092, 0]}>
+        <boxGeometry args={[5.15, 0.025, 0.72]} />
+        <meshStandardMaterial color={pathColor} />
+      </mesh>
+      {/* Low clipped hedges frame the four garden beds. */}
+      {[
+        [-1.55, -3.05, 2.05, 0.16], [1.55, -3.05, 2.05, 0.16],
+        [-1.55, 3.05, 2.05, 0.16], [1.55, 3.05, 2.05, 0.16],
+        [-2.48, -2.15, 0.16, 1.75], [2.48, -2.15, 0.16, 1.75],
+        [-2.48, 2.15, 0.16, 1.75], [2.48, 2.15, 0.16, 1.75],
+      ].map(([x, z, w, d], i) => (
+        <mesh key={`park-hedge-${i}`} position={[x, 0.19, z]} castShadow>
+          <boxGeometry args={[w, 0.22, d]} />
+          <meshStandardMaterial color="#47764e" roughness={1} />
+        </mesh>
+      ))}
+      {/* Distinct low-poly flowers: visible stems, leaves, five petals, and a contrasting center. */}
+      {[
+        [-1.9, -2.35], [-1.2, -2.55], [1.2, -2.55], [1.9, -2.35],
+        [-1.9, 2.35], [-1.2, 2.55], [1.2, 2.55], [1.9, 2.35],
+      ].map(([x, z], i) => (
+        <group key={`park-flower-bed-${i}`} position={[x, 0.2, z]}>
+          {[0, 1, 2].map((j) => {
+            const flowerColor = flowerColors[(i + j) % flowerColors.length];
+            const flowerX = (j - 1) * 0.27;
+            const flowerZ = (i % 2 === 0 ? 0.06 : -0.06);
+            return (
+              <group key={`park-flower-${i}-${j}`} position={[flowerX, 0, flowerZ]} rotation={[0, (i * 0.37 + j * 0.8), 0]}>
+                {/* Green stem and two leaves. */}
+                <mesh position={[0, 0.105, 0]} castShadow>
+                  <cylinderGeometry args={[0.012, 0.018, 0.21, 6]} />
+                  <meshStandardMaterial color="#477b45" roughness={1} />
+                </mesh>
+                <mesh position={[-0.055, 0.085, 0.015]} rotation={[0.25, 0, -0.55]} scale={[0.075, 0.025, 0.035]} castShadow>
+                  <sphereGeometry args={[1, 7, 5]} />
+                  <meshStandardMaterial color="#57934e" roughness={1} />
+                </mesh>
+                <mesh position={[0.055, 0.13, -0.012]} rotation={[-0.2, 0, 0.55]} scale={[0.075, 0.025, 0.035]} castShadow>
+                  <sphereGeometry args={[1, 7, 5]} />
+                  <meshStandardMaterial color="#6a9d55" roughness={1} />
+                </mesh>
+                {/* Five broad petals arranged around the flower center. */}
+                {[0, 1, 2, 3, 4].map((petal) => {
+                  const angle = (petal * Math.PI * 2) / 5;
+                  return (
+                    <mesh
+                      key={`petal-${petal}`}
+                      position={[Math.cos(angle) * 0.105, 0.245, Math.sin(angle) * 0.105]}
+                      rotation={[0, -angle, 0]}
+                      scale={[0.09, 0.035, 0.065]}
+                      castShadow
+                    >
+                      <sphereGeometry args={[1, 8, 6]} />
+                      <meshStandardMaterial color={flowerColor} roughness={0.85} />
+                    </mesh>
+                  );
+                })}
+                <mesh position={[0, 0.255, 0]} castShadow>
+                  <sphereGeometry args={[0.052, 8, 6]} />
+                  <meshStandardMaterial color="#f2c94c" roughness={0.8} />
+                </mesh>
+              </group>
+            );
+          })}
+        </group>
+      ))}
+      {/* Four simple benches facing the fountain. */}
+      {[
+        [-1.25, -1.25, 0], [1.25, -1.25, 0], [-1.25, 1.25, Math.PI], [1.25, 1.25, Math.PI],
+      ].map(([x, z, rotation], i) => (
+        <group key={`park-bench-${i}`} position={[x, 0.13, z]} rotation={[0, rotation, 0]}>
+          <mesh position={[0, 0.22, 0]}>
+            <boxGeometry args={[0.72, 0.09, 0.22]} />
+            <meshStandardMaterial color="#9a7048" />
+          </mesh>
+          <mesh position={[0, 0.42, -0.08]}>
+            <boxGeometry args={[0.72, 0.3, 0.07]} />
+            <meshStandardMaterial color="#9a7048" />
+          </mesh>
+          {[-0.27, 0.27].map((x2) => (
+            <mesh key={x2} position={[x2, 0.1, 0]}>
+              <boxGeometry args={[0.06, 0.2, 0.08]} />
+              <meshStandardMaterial color="#4c5149" />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      {/* Low park lamps at the path corners. */}
+      {[
+        [-2.05, -2.85], [2.05, -2.85], [-2.05, 2.85], [2.05, 2.85],
+      ].map(([x, z], i) => (
+        <group key={`park-lamp-${i}`} position={[x, 0.1, z]}>
+          <mesh position={[0, 0.48, 0]}>
+            <cylinderGeometry args={[0.035, 0.045, 0.9, 7]} />
+            <meshStandardMaterial color="#46534b" />
+          </mesh>
+          <mesh position={[0, 0.96, 0]}>
+            <sphereGeometry args={[0.11, 8, 8]} />
+            <meshStandardMaterial color="#ffe8b1" emissive="#ffd98a" emissiveIntensity={nightMode ? 2.8 : 0.35} />
+          </mesh>
+          {nightMode && <pointLight position={[0, 0.98, 0]} color="#ffe1a0" intensity={0.45} distance={2.5} />}
+        </group>
+      ))}
+    </group>
+  );
+}
+
+
+function CityEnhancements() {
+  const nightMode = useContext(NightModeContext);
+  // Four lamps cover the main streets without cluttering the miniature city.
+  const lampPositions: [number, number][] = [[-10, -21.05], [14, -21.05], [-10, 21.05], [14, 21.05]];
+  return (
+    <group>
+      {/* Raised sidewalk strips and pale curb edges make the perimeter streets read clearly. */}
+      {[-21.0, 21.0].map((z, i) => (
+        <group key={`horizontal-sidewalk-${i}`}>
+          <mesh position={[0, 0.075, z]} receiveShadow>
+            <boxGeometry args={[45.8, 0.08, 0.52]} />
+            <meshStandardMaterial color="#b9b9a9" roughness={1} />
+          </mesh>
+          <mesh position={[0, 0.12, z + (i === 0 ? 0.29 : -0.29)]}>
+            <boxGeometry args={[45.8, 0.12, 0.09]} />
+            <meshStandardMaterial color="#d6d2c3" roughness={1} />
+          </mesh>
+        </group>
+      ))}
+      {[-24.0, 24.0].map((x, i) => (
+        <group key={`vertical-sidewalk-${i}`}>
+          <mesh position={[x, 0.075, 0]} receiveShadow>
+            <boxGeometry args={[0.52, 0.08, 39.8]} />
+            <meshStandardMaterial color="#b9b9a9" roughness={1} />
+          </mesh>
+          <mesh position={[x + (i === 0 ? 0.29 : -0.29), 0.12, 0]}>
+            <boxGeometry args={[0.09, 0.12, 39.8]} />
+            <meshStandardMaterial color="#d6d2c3" roughness={1} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Center lines and short edge lines are static meshes, not animated. */}
+      {Array.from({ length: 10 }).map((_, i) => (
+        <group key={`horizontal-lane-mark-${i}`}>
+          {[-20, 20].map((z) => (
+            <mesh key={`dash-${z}`} position={[-19 + i * 4.2, 0.091, z]}>
+              <boxGeometry args={[1.45, 0.014, 0.045]} />
+              <meshStandardMaterial color="#f0eee3" roughness={1} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      {Array.from({ length: 8 }).map((_, i) => (
+        <group key={`vertical-lane-mark-${i}`}>
+          {[-23, 23].map((x) => (
+            <mesh key={`dash-${x}`} position={[x, 0.092, -15 + i * 4.2]}>
+              <boxGeometry args={[0.045, 0.014, 1.35]} />
+              <meshStandardMaterial color="#f0eee3" roughness={1} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+
+      {/* More substantial crosswalks at the connector-road junctions. */}
+      {[-14.5, 11.5].flatMap((x) => [-20, 20].map((z) => (
+        <group key={`crosswalk-${x}-${z}`}>
+          {Array.from({ length: 7 }).map((_, i) => (
+            <mesh key={i} position={[x - 0.72 + i * 0.24, 0.095, z]}>
+              <boxGeometry args={[0.14, 0.018, 0.82]} />
+              <meshStandardMaterial color="#f4f0df" roughness={1} />
+            </mesh>
+          ))}
+        </group>
+      )))}
+
+      {/* Four streetlights; their bulbs and small light pools activate in night mode. */}
+      {lampPositions.map(([x, z], i) => (
+        <group key={`streetlight-${i}`} position={[x, 0.14, z]}>
+          <mesh position={[0, 0.78, 0]} castShadow>
+            <cylinderGeometry args={[0.045, 0.065, 1.55, 7]} />
+            <meshStandardMaterial color="#35443c" metalness={0.15} roughness={0.8} />
+          </mesh>
+          <mesh position={[0.18, 1.52, 0]} rotation={[0, 0, -0.18]}>
+            <boxGeometry args={[0.38, 0.07, 0.1]} />
+            <meshStandardMaterial color="#35443c" />
+          </mesh>
+          <mesh position={[0.34, 1.46, 0]}>
+            <boxGeometry args={[0.16, 0.15, 0.18]} />
+            <meshStandardMaterial
+              color={nightMode ? "#fff0bd" : "#9b9b86"}
+              emissive={nightMode ? "#ffd477" : "#000000"}
+              emissiveIntensity={nightMode ? 2.2 : 0}
+              roughness={0.35}
+            />
+          </mesh>
+          <mesh position={[0, 0.08, 0]}>
+            <cylinderGeometry args={[0.12, 0.14, 0.12, 8]} />
+            <meshStandardMaterial color="#46544b" />
+          </mesh>
+          {nightMode && <pointLight position={[0.34, 1.38, 0]} color="#ffdfa0" intensity={0.55} distance={4.5} decay={2} />}
+        </group>
+      ))}
+
+      {/* Traffic signals and signposts at the main intersections. */}
+      {[-14.5, 11.5].flatMap((x, i) => [-19.0, 19.0].map((z, j) => (
+        <group key={`traffic-signal-${i}-${j}`} position={[x + (i === 0 ? -0.95 : 0.95), 0.12, z]}>
+          <mesh position={[0, 0.9, 0]}>
+            <cylinderGeometry args={[0.035, 0.045, 1.8, 6]} />
+            <meshStandardMaterial color="#39443e" />
+          </mesh>
+          <mesh position={[0, 1.72, 0.02]}>
+            <boxGeometry args={[0.2, 0.48, 0.15]} />
+            <meshStandardMaterial color="#303a35" />
+          </mesh>
+          {[0.16, 0, -0.16].map((y, k) => (
+            <mesh key={k} position={[0, 1.72 + y, 0.105]}>
+              <circleGeometry args={[0.045, 8]} />
+              <meshStandardMaterial color={k === 0 ? "#d65b4e" : k === 1 ? "#e4b84d" : "#5a9b67"} emissive={k === 0 ? "#d65b4e" : k === 1 ? "#e4b84d" : "#5a9b67"} emissiveIntensity={0.18} />
+            </mesh>
+          ))}
+        </group>
+      )))}
+
+      {/* Both interior connector roads receive continuous edge lines and dashed center lines. */}
+      {[-14.5, 11.5].map((x, roadIndex) => (
+        <group key={`connector-road-markings-${roadIndex}`}>
+          {[-0.48, 0.48].map((offset, edgeIndex) => (
+            <mesh key={`connector-edge-${edgeIndex}`} position={[x + offset, 0.091, 0]}>
+              <boxGeometry args={[0.035, 0.014, 39.2]} />
+              <meshStandardMaterial color="#d9d8cb" roughness={1} />
+            </mesh>
+          ))}
+          {[-16, -10, -4, 2, 8, 14].map((z, dashIndex) => (
+            <mesh key={`connector-center-dash-${dashIndex}`} position={[x, 0.094, z]}>
+              <boxGeometry args={[0.045, 0.016, 1.65]} />
+              <meshStandardMaterial color="#f0eee3" roughness={1} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+
+      {/* Painted parking bays beside the lower city street. */}
+      {Array.from({ length: 5 }).map((_, i) => (
+        <group key={`parking-bay-${i}`}>
+          <mesh position={[-17 + i * 2.0, 0.092, 18.85]}>
+            <boxGeometry args={[0.035, 0.014, 1.0]} />
+            <meshStandardMaterial color="#eeeadd" />
+          </mesh>
+          <mesh position={[-16.0 + i * 2.0, 0.092, 18.35]}>
+            <boxGeometry args={[1.0, 0.014, 0.035]} />
+            <meshStandardMaterial color="#eeeadd" />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
 function City() {
   // Buildings stay outside the airport's central runway corridor.
   const buildings = [
     [-18, -16, 3.2, 3, 4.2],
     [-17, -12, 2.6, 3.1, 6.2],
-    [-17, -1, 3.2, 3, 3.4],
     [17, -16, 3.5, 3, 4.5],
     [20, -12, 3, 3.3, 5.8],
     [-18, -5, 3, 3.3, 5.5],
@@ -922,12 +1243,10 @@ function City() {
         }),
       )}
 
+      <CityEnhancements />
+
       {[
         [-20, 0, -15],
-        [-20, 0, 4],
-        [-8, 0, -21],
-        [4, 0, -21],
-        [18, 0, -21],
         [21, 0, -7],
         [21, 0, 7],
         [12, 0, 21],
@@ -945,6 +1264,102 @@ function City() {
           scale={0.8 + (i % 3) * 0.12}
         />
       ))}
+    </group>
+  );
+}
+
+
+function GrassFlowers() {
+  const colors = ["#d95b67", "#e9c45b", "#f2eee0", "#a982c2", "#e58a52", "#e987ad"];
+
+  // Individual flowers are scattered across open grass, not grouped into new beds.
+  // Keep the existing CentralPark flower beds unchanged.
+  const flowers: { position: [number, number, number]; color: string; scale: number }[] = [
+    { position: [-22.0, 0.075, -14.8], color: colors[0], scale: 0.95 },
+    { position: [-19.1, 0.075, -17.4], color: colors[1], scale: 0.9 },
+    { position: [-16.8, 0.075, -13.1], color: colors[3], scale: 1.0 },
+    { position: [-13.6, 0.075, -17.0], color: colors[5], scale: 0.9 },
+    { position: [-10.8, 0.075, -13.6], color: colors[2], scale: 0.95 },
+    { position: [-22.1, 0.075, -5.5], color: colors[4], scale: 0.9 },
+    { position: [-19.2, 0.075, -2.0], color: colors[2], scale: 1.0 },
+    { position: [-16.2, 0.075, 1.8], color: colors[5], scale: 0.9 },
+    { position: [-22.2, 0.075, 6.0], color: colors[1], scale: 0.95 },
+    { position: [-18.0, 0.075, 9.0], color: colors[3], scale: 0.9 },
+    { position: [-13.8, 0.075, 13.1], color: colors[0], scale: 0.95 },
+    { position: [-9.8, 0.075, 16.0], color: colors[4], scale: 1.0 },
+    { position: [8.8, 0.075, -17.2], color: colors[5], scale: 0.9 },
+    { position: [12.0, 0.075, -13.2], color: colors[2], scale: 1.0 },
+    { position: [16.0, 0.075, -17.1], color: colors[0], scale: 0.9 },
+    { position: [20.5, 0.075, -12.2], color: colors[1], scale: 0.95 },
+    { position: [22.2, 0.075, -6.0], color: colors[3], scale: 0.9 },
+    { position: [17.8, 0.075, -1.5], color: colors[4], scale: 1.0 },
+    { position: [21.7, 0.075, 4.8], color: colors[5], scale: 0.9 },
+    { position: [17.6, 0.075, 8.7], color: colors[2], scale: 0.95 },
+    { position: [13.6, 0.075, 12.4], color: colors[1], scale: 0.9 },
+    { position: [18.2, 0.075, 16.0], color: colors[0], scale: 1.0 },
+    { position: [7.2, 0.075, 17.4], color: colors[3], scale: 0.9 },
+    { position: [-4.2, 0.075, 17.5], color: colors[4], scale: 0.95 },
+    { position: [-7.0, 0.075, -18.0], color: colors[5], scale: 0.9 },
+    { position: [4.0, 0.075, -18.0], color: colors[2], scale: 1.0 },
+  ];
+
+  return (
+    <group>
+      {flowers.map((flower, i) => {
+        const height = 0.22 + (i % 3) * 0.025;
+        return (
+          <group
+            key={`scattered-grass-flower-${i}`}
+            position={flower.position}
+            rotation={[0, i * 0.71, 0]}
+            scale={flower.scale}
+          >
+            <mesh position={[0, height * 0.43, 0]} castShadow>
+              <cylinderGeometry args={[0.012, 0.018, height * 0.86, 6]} />
+              <meshStandardMaterial color="#477b45" roughness={1} />
+            </mesh>
+            <mesh
+              position={[-0.055, height * 0.43, 0.015]}
+              rotation={[0.25, 0, -0.55]}
+              scale={[0.075, 0.025, 0.035]}
+            >
+              <sphereGeometry args={[1, 7, 5]} />
+              <meshStandardMaterial color="#57934e" roughness={1} />
+            </mesh>
+            <mesh
+              position={[0.055, height * 0.55, -0.012]}
+              rotation={[-0.2, 0, 0.55]}
+              scale={[0.075, 0.025, 0.035]}
+            >
+              <sphereGeometry args={[1, 7, 5]} />
+              <meshStandardMaterial color="#6a9d55" roughness={1} />
+            </mesh>
+            {[0, 1, 2, 3, 4].map((petal) => {
+              const angle = (petal * Math.PI * 2) / 5;
+              return (
+                <mesh
+                  key={`scattered-flower-petal-${i}-${petal}`}
+                  position={[
+                    Math.cos(angle) * 0.105,
+                    height + 0.015,
+                    Math.sin(angle) * 0.105,
+                  ]}
+                  rotation={[0, -angle, 0]}
+                  scale={[0.09, 0.035, 0.065]}
+                  castShadow
+                >
+                  <sphereGeometry args={[1, 8, 6]} />
+                  <meshStandardMaterial color={flower.color} roughness={0.85} />
+                </mesh>
+              );
+            })}
+            <mesh position={[0, height + 0.025, 0]} castShadow>
+              <sphereGeometry args={[0.052, 8, 6]} />
+              <meshStandardMaterial color="#f2c94c" roughness={0.8} />
+            </mesh>
+          </group>
+        );
+      })}
     </group>
   );
 }
@@ -1079,42 +1494,58 @@ function AnimatedAirplane({
   const apronX = runwayIndex === 0 ? -1.5 : 1.5;
   const taxiX = runwayIndex === 0 ? -2.5 : 2.5;
 
-  // Each aircraft uses its own runway and a smooth, mirrored circuit.
-  // The circuit stays outside the building footprint and avoids abrupt S-turns.
-  // Both climb straight out from their assigned runway, make one broad turn,
-  // fly a stable downwind/base leg, then align early with final approach.
+  // Conventional rectangular traffic pattern:
+  // depart straight out, turn crosswind, fly a parallel downwind,
+  // make one base turn, then follow a stabilized straight-in final.
   const side = runwayIndex === 0 ? -1 : 1;
+  const downwindX = runwayX + side * 20.0;
   const points: [number, number, number][] = [
+    // Taxi from the apron and line up on the assigned runway.
     [apronX, 0.48, 4.8],
     [apronX, 0.48, 4.8],
     [taxiX, 0.48, 4.0],
     [runwayX, 0.48, 2.0],
+
+    // Takeoff and straight-out climb.
     [runwayX, 0.48, -3.0],
-    [runwayX, 0.48, -8.0],
     [runwayX, 0.48, -12.0],
-    [runwayX, 0.7, -16.0],
-    [runwayX, 1.8, -20.0],
-    [runwayX, 4.2, -24.0],
-    [runwayX + side * 2.0, 7.2, -27.0],
-    [runwayX + side * 6.0, 9.6, -29.0],
-    [side * 13.0, 10.8, -29.0],
-    [side * 19.0, 11.0, -26.0],
-    [side * 22.0, 11.0, -20.0],
-    [side * 23.0, 11.0, -11.0],
-    [side * 23.0, 11.0, 1.0],
-    [side * 22.0, 11.0, 12.0],
-    [side * 18.0, 11.0, 21.0],
-    [side * 12.0, 11.0, 27.0],
-    [side * 6.0, 10.8, 29.0],
-    [runwayX, 10.0, 29.0],
-    [runwayX, 9.0, 24.0],
-    [runwayX, 7.0, 19.0],
-    [runwayX, 4.0, 13.0],
-    [runwayX, 1.2, 8.0],
-    // Roll out on the runway, then make one smooth taxi turn to the apron.
-    [runwayX, 0.48, 4.0],
-    [runwayX, 0.48, 2.5],
-    [taxiX, 0.48, 3.5],
+    [runwayX, 1.0, -20.0],
+    [runwayX, 3.0, -27.0],
+
+    // One 90-degree turn onto crosswind, then one onto downwind.
+    [runwayX + side * 7.0, 6.0, -31.0],
+    [downwindX - side * 3.0, 8.0, -31.0],
+    [downwindX, 9.0, -26.0],
+
+    // Parallel downwind leg, opposite the runway direction.
+    [downwindX, 9.0, -12.0],
+    [downwindX, 9.0, 8.0],
+    [downwindX, 9.0, 27.0],
+
+    // Single base turn back toward the runway.
+    [downwindX - side * 1.0, 8.5, 34.0],
+    [downwindX - side * 7.0, 7.5, 39.0],
+    [runwayX + side * 7.0, 6.5, 41.0],
+    [runwayX, 6.0, 41.0],
+
+    // Stabilized final approach: straight, aligned, and descending gradually.
+    [runwayX, 5.0, 34.0],
+    [runwayX, 3.8, 27.0],
+    [runwayX, 2.5, 20.0],
+    [runwayX, 1.2, 14.0],
+    [runwayX, 0.48, 10.0],
+
+    // Complete the landing roll along the runway before vacating it.
+    // Continue well past the touchdown zone, then turn onto the taxi route.
+    [runwayX, 0.48, 6.0],
+    [runwayX, 0.48, 0.0],
+    [runwayX, 0.48, -7.0],
+    [runwayX, 0.48, -14.0],
+
+    // Taxi back toward the apron only after the full rollout is complete.
+    [runwayX + side * 1.0, 0.48, -12.0],
+    [taxiX, 0.48, -7.0],
+    [taxiX, 0.48, 1.5],
     [apronX, 0.48, 4.8],
   ];
 
@@ -1131,7 +1562,7 @@ function AnimatedAirplane({
 
     elapsed.current += Math.min(delta, 0.05);
 
-    const cycleDuration = 46;
+    const cycleDuration = 64;
     const pauseDuration = 4;
     const cycleTime = (elapsed.current + startOffset) % cycleDuration;
 
@@ -1939,317 +2370,92 @@ export function WorldMenu({
 }
 
 
-type CityWeather = {
-  condition: "clear" | "cloudy" | "rain" | "storm" | "snow" | "fog";
-  cloudCover: number;
-  windSpeed: number;
-  windDirection: number;
-  visibility: number;
-  flightCategory: string;
-  rawOb: string;
-  observedAt: string;
-  temperatureC: number | null;
-};
-
-function makeCloudTexture(seed: number) {
-  // Broad, soft cloud fields built from layered value-noise. The low-frequency
-  // shapes create large cloud masses instead of tiny speckles or streaks.
-  const size = 512;
-  const pixels = new Uint8Array(size * size * 4);
-  let state = seed * 9301 + 49297;
-  const random = () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-
-  const makeField = (cells: number) => {
-    const values = Array.from({ length: cells + 1 }, () =>
-      Array.from({ length: cells + 1 }, () => random()),
-    );
-    return (u: number, v: number) => {
-      // Clamp the sample to the final valid cell. At u/v === 1,
-      // floor(cells) would otherwise index one past the noise grid.
-      const x = THREE.MathUtils.clamp(u, 0, 1) * cells;
-      const y = THREE.MathUtils.clamp(v, 0, 1) * cells;
-      const x0 = Math.min(Math.floor(x), cells - 1);
-      const y0 = Math.min(Math.floor(y), cells - 1);
-      const tx = x - x0;
-      const ty = y - y0;
-      const sx = tx * tx * (3 - 2 * tx);
-      const sy = ty * ty * (3 - 2 * ty);
-      const a = THREE.MathUtils.lerp(values[y0][x0], values[y0][x0 + 1], sx);
-      const b = THREE.MathUtils.lerp(values[y0 + 1][x0], values[y0 + 1][x0 + 1], sx);
-      return THREE.MathUtils.lerp(a, b, sy);
-    };
-  };
-
-  const broad = makeField(5);
-  const medium = makeField(11);
-  const detail = makeField(23);
-  const fine = makeField(47);
-
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const u = x / (size - 1);
-      const v = y / (size - 1);
-      const shape = broad(u, v) * 0.62 + medium(u, v) * 0.25 + detail(u, v) * 0.10 + fine(u, v) * 0.03;
-      // Keep the cloud bodies broad and connected; soften only their outer edges.
-      const body = THREE.MathUtils.smoothstep(shape, 0.47, 0.64);
-      const underside = THREE.MathUtils.smoothstep(shape, 0.56, 0.72);
-      const alpha = THREE.MathUtils.clamp(body * 0.88 + underside * 0.08, 0, 0.88);
-      const shade = Math.round(225 + underside * 22);
-      const index = (y * size + x) * 4;
-      pixels[index] = shade;
-      pixels[index + 1] = shade + 2;
-      pixels[index + 2] = Math.min(255, shade + 5);
-      pixels[index + 3] = Math.round(alpha * 255);
-    }
-  }
-
-  const texture = new THREE.DataTexture(pixels, size, size, THREE.RGBAFormat);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.wrapS = THREE.ClampToEdgeWrapping;
-  texture.wrapT = THREE.ClampToEdgeWrapping;
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
-  texture.magFilter = THREE.LinearFilter;
-  texture.generateMipmaps = true;
-  texture.needsUpdate = true;
-  return texture;
-}
-
-function WeatherEffects({ weather }: { weather: CityWeather | null }) {
-  const cloudsRef = useRef<THREE.Group>(null);
-  const cloudTextures = useMemo(() => [
-    makeCloudTexture(11), makeCloudTexture(23), makeCloudTexture(37),
-    makeCloudTexture(51), makeCloudTexture(67), makeCloudTexture(83),
-  ], []);
-  const rainGeometry = useMemo(() => {
-    const geometry = new THREE.BufferGeometry();
-    const positions = new Float32Array(650 * 3);
-    for (let i = 0; i < 650; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 54;
-      positions[i * 3 + 1] = Math.random() * 24;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 48;
-    }
-    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    return geometry;
-  }, []);
-
-  const isRain = weather?.condition === "rain" || weather?.condition === "storm";
-  const isSnow = weather?.condition === "snow";
-  const hasPrecipitation = isRain || isSnow;
-  const cloudCover = weather?.cloudCover ?? 0;
-  const coverage = THREE.MathUtils.clamp((cloudCover - 12) / 88, 0, 1);
-  const stormy = weather?.condition === "storm" || isRain;
-  const cloudTint = stormy ? "#78868e" : weather?.condition === "snow" ? "#dce4e8" : "#bfcbd0";
-  const cloudOpacity = THREE.MathUtils.lerp(0.12, stormy ? 0.82 : 0.72, coverage);
-  const windDrift = THREE.MathUtils.clamp((weather?.windSpeed ?? 5) / 80, 0.015, 0.16);
-
-  useFrame((_, delta) => {
-    if (cloudsRef.current) {
-      cloudsRef.current.position.x += delta * windDrift * 0.42;
-      if (cloudsRef.current.position.x > 32) cloudsRef.current.position.x = -32;
-    }
-    if (hasPrecipitation) {
-      const position = rainGeometry.getAttribute("position") as THREE.BufferAttribute;
-      const values = position.array as Float32Array;
-      const fallSpeed = isSnow ? 2.1 : 19;
-      const wind = ((weather?.windDirection ?? 270) / 360) * (isSnow ? 1.1 : 3.2);
-      for (let i = 0; i < position.count; i++) {
-        values[i * 3] += delta * wind;
-        values[i * 3 + 1] -= delta * fallSpeed;
-        if (values[i * 3 + 1] < 0) {
-          values[i * 3 + 1] = 18 + Math.random() * 8;
-          values[i * 3] = (Math.random() - 0.5) * 54;
-          values[i * 3 + 2] = (Math.random() - 0.5) * 48;
-        }
-      }
-      position.needsUpdate = true;
-    }
-  });
-
-  const foggy = weather?.condition === "fog" ||
-    weather?.flightCategory === "IFR" ||
-    weather?.flightCategory === "LIFR" ||
-    (weather?.visibility ?? 10) < 3;
-
-  return (
-    <>
-      {cloudCover >= 18 && (
-        <group ref={cloudsRef}>
-          {cloudTextures.map((texture, i) => {
-            const positions: [number, number, number][] = [
-              [-17, 16.5, -13], [5, 17.0, -17], [21, 16.2, -2],
-              [-8, 16.8, 8], [15, 16.4, 16], [-23, 16.7, 14],
-            ];
-            const scales: [number, number, number][] = [
-              [34, 1, 25], [32, 1, 23], [31, 1, 22],
-              [34, 1, 25], [30, 1, 22], [33, 1, 24],
-            ];
-            return (
-              <mesh
-                key={`weather-cloud-bank-${i}`}
-                position={positions[i]}
-                rotation={[-Math.PI / 2, 0, (i % 2 ? 0.16 : -0.12)]}
-                scale={scales[i]}
-                renderOrder={2}
-              >
-                <planeGeometry args={[1, 1]} />
-                <meshBasicMaterial
-                  map={texture}
-                  color={cloudTint}
-                  transparent
-                  opacity={cloudOpacity * (i % 3 === 0 ? 1 : 0.88)}
-                  depthWrite={false}
-                  side={THREE.DoubleSide}
-                  toneMapped={false}
-                />
-              </mesh>
-            );
-          })}
-        </group>
-      )}
-
-      {hasPrecipitation && (
-        <points geometry={rainGeometry}>
-          <pointsMaterial
-            color={isSnow ? "#f4f7fa" : "#b8d8e8"}
-            size={isSnow ? 0.095 : 0.045}
-            transparent
-            opacity={isSnow ? 0.82 : 0.55}
-            sizeAttenuation
-            depthWrite={false}
-          />
-        </points>
-      )}
-
-      {foggy && (
-        <fog
-          attach="fog"
-          args={[
-            "#aebbc0",
-            weather?.flightCategory === "LIFR" ? 5 : 9,
-            weather?.flightCategory === "LIFR" ? 28 : 48,
-          ]}
-        />
-      )}
-    </>
-  );
-}
-
 export default function World({ onSelect, activeId, nightMode }: WorldProps) {
-  const [weather, setWeather] = useState<CityWeather | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const loadWeather = async () => {
-      try {
-        const response = await fetch("/api/metar", { cache: "no-store" });
-        if (!response.ok) throw new Error("METAR request failed");
-        const data = (await response.json()) as CityWeather;
-        if (!cancelled) setWeather(data);
-      } catch (error) {
-        console.error("Unable to load KSDF METAR:", error);
-      }
-    };
-
-    loadWeather();
-    const interval = window.setInterval(loadWeather, 15 * 60 * 1000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(interval);
-    };
-  }, []);
-
-  const isStorm = weather?.condition === "storm";
-  const isHeavyCloud = (weather?.cloudCover ?? 0) >= 75 || ["rain", "storm", "snow", "fog"].includes(weather?.condition ?? "clear");
-  const skyColor = isStorm
-    ? (nightMode ? "#18232e" : "#78848a")
-    : isHeavyCloud
-      ? (nightMode ? "#17232e" : "#a4b0b1")
-      : (nightMode ? "#101b27" : "#b9c9b5");
+  // Scene atmosphere is intentionally independent of live METAR/weather data.
+  // The day/night toggle is the only control that changes the sky and lighting.
+  const skyColor = nightMode ? "#101b27" : "#b9c9b5";
 
   return (
     <NightModeContext.Provider value={nightMode}>
       <>
-      <color attach="background" args={[skyColor]} />
-      <WeatherEffects weather={weather} />
-      <group>
-      <hemisphereLight
-        args={[
-          nightMode ? "#7c9fc9" : (isHeavyCloud ? "#b8c3c5" : "#e5f0ff"),
-          nightMode ? "#27352d" : "#64775f",
-          nightMode ? 0.75 : (isHeavyCloud ? 1.1 : 1.65),
-        ]}
-      />
-      <ambientLight
-        intensity={nightMode ? 0.55 : (isHeavyCloud ? 0.62 : 0.8)}
-        color={nightMode ? "#9bb5e8" : (isHeavyCloud ? "#d3dadd" : "#ffffff")}
-      />
-      <directionalLight
-        position={[-18, 28, 12]}
-        intensity={nightMode ? 0.9 : (isHeavyCloud ? 0.9 : 2.2)}
-        color={nightMode ? "#9bbcff" : (isHeavyCloud ? "#c7d0d2" : "#fff3d8")}
-        castShadow
-      />
-      {nightMode && (
-        <>
-          <pointLight position={[-3, 8, 1]} color="#ffd99a" intensity={18} distance={32} decay={2} />
-          <pointLight position={[7, 6, -7]} color="#a9cfff" intensity={12} distance={28} decay={2} />
-          <pointLight position={[0, 5, 12]} color="#ffd99a" intensity={10} distance={24} decay={2} />
-        </>
-      )}
-      <Ground />
-      <City />
-      <KfcRestaurant />
-      <Airport />
-      <BaseballPark />
-      <BusStop />
-      <Traffic />
+        <color attach="background" args={[skyColor]} />
+        <group>
+          <hemisphereLight
+            args={[
+              nightMode ? "#7c9fc9" : "#e5f0ff",
+              nightMode ? "#27352d" : "#64775f",
+              nightMode ? 0.75 : 1.65,
+            ]}
+          />
+          <ambientLight
+            intensity={nightMode ? 0.55 : 0.8}
+            color={nightMode ? "#9bb5e8" : "#ffffff"}
+          />
+          <directionalLight
+            position={[-18, 28, 12]}
+            intensity={nightMode ? 0.9 : 2.2}
+            color={nightMode ? "#9bbcff" : "#fff3d8"}
+            castShadow
+          />
+          {nightMode && (
+            <>
+              <pointLight position={[-3, 8, 1]} color="#ffd99a" intensity={18} distance={32} decay={2} />
+              <pointLight position={[7, 6, -7]} color="#a9cfff" intensity={12} distance={28} decay={2} />
+              <pointLight position={[0, 5, 12]} color="#ffd99a" intensity={10} distance={24} decay={2} />
+            </>
+          )}
+          <Ground />
+          <City />
+          <GrassFlowers />
+          <CentralPark />
+          <KfcRestaurant />
+          <Airport />
+          <BaseballPark />
+          <BusStop />
+          <Traffic />
 
-      <Interactive
-        id="aviation"
-        position={[-7.0, 0.12, -5.0]}
-        activeId={activeId}
-        onSelect={onSelect}
-      >
-        <mesh>
-          <boxGeometry args={[3.6, 0.05, 2.9]} />
-          <meshBasicMaterial transparent opacity={0} />
-        </mesh>
-      </Interactive>
+          <Interactive
+            id="aviation"
+            position={[-7.0, 0.12, -5.0]}
+            activeId={activeId}
+            onSelect={onSelect}
+          >
+            <mesh>
+              <boxGeometry args={[3.6, 0.05, 2.9]} />
+              <meshBasicMaterial transparent opacity={0} />
+            </mesh>
+          </Interactive>
 
-      <Interactive
-        id="technology"
-        position={[16, 0.1, 1]}
-        activeId={activeId}
-        onSelect={onSelect}
-      >
-        <Building width={3} depth={3} height={4.2} color="#81978a" seed={3} />
-      </Interactive>
+          <Interactive
+            id="technology"
+            position={[16, 0.1, 1]}
+            activeId={activeId}
+            onSelect={onSelect}
+          >
+            <Building width={3} depth={3} height={4.2} color="#81978a" seed={3} />
+          </Interactive>
 
-      <Interactive
-        id="projects"
-        position={[16, 0.1, 9]}
-        activeId={activeId}
-        onSelect={onSelect}
-      >
-        <Building width={3.2} depth={3} height={3} color="#91a28d" seed={2} />
-      </Interactive>
+          <Interactive
+            id="projects"
+            position={[16, 0.1, 9]}
+            activeId={activeId}
+            onSelect={onSelect}
+          >
+            <Building width={3.2} depth={3} height={3} color="#91a28d" seed={2} />
+          </Interactive>
 
-      <Interactive
-        id="about"
-        position={[0, 0.1, 18]}
-        activeId={activeId}
-        onSelect={onSelect}
-      >
-        <AboutLandmark />
-      </Interactive>
+          <Interactive
+            id="about"
+            position={[0, 0.1, 18]}
+            activeId={activeId}
+            onSelect={onSelect}
+          >
+            <AboutLandmark />
+          </Interactive>
 
-      <AnimatedAirplane onSelect={onSelect} startOffset={0} runwayIndex={0} />
-      <AnimatedAirplane onSelect={onSelect} startOffset={23} runwayIndex={1} />
-      </group>
+          <AnimatedAirplane onSelect={onSelect} startOffset={0} runwayIndex={0} />
+          <AnimatedAirplane onSelect={onSelect} startOffset={23} runwayIndex={1} />
+        </group>
       </>
     </NightModeContext.Provider>
   );
